@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zen Garden Builder</title>
+    <style>
+        :root {
+            --bg: #0b1220;
+            --card: #121a2b;
+            --muted: #8ea0be;
+            --text: #e9f0ff;
+            --accent: #7c5cff;
+            --accent-2: #3dd9b6;
+            --danger: #ff5c7a;
+            --warn: #ffb347;
+            --success: #39d98a;
+            --shadow: 0 10px 25px rgba(0,0,0,.35), 0 2px 8px rgba(0,0,0,.2);
+            --radius: 18px;
+            --mobile-radius: 14px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #2c3e50, #1a2a3a);
+            color: white;
+            overflow: hidden;
+            touch-action: manipulation;
+            height: 100vh;
+            user-select: none;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        #garden-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, #87CEEB, #E0F7FA);
+            cursor: grab;
+        }
+
+        #ui-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .toolbar {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+            padding: 10px 15px;
+            border-radius: 50px;
+            pointer-events: all;
+        }
+
+        .tool-button {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            font-size: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .tool-button:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(1.1);
+        }
+
+        .tool-button.active {
+            background: var(--accent);
+            border-color: white;
+            transform: scale(1.1);
+        }
+
+        .element-palette {
+            position: absolute;
+            bottom: 90px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+            padding: 10px;
+            border-radius: 20px;
+            display: flex;
+            gap: 10px;
+            pointer-events: all;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            max-width: 90vw;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+
+        .element-palette::-webkit-scrollbar {
+            display: none;
+        }
+
+        .element-palette.visible {
+            opacity: 1;
+        }
+
+        .element-option {
+            width: 50px;
+            height: 50px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            flex-shrink: 0;
+        }
+
+        .element-option:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(1.1);
+        }
+
+        .element-option.active {
+            background: var(--accent);
+            border-color: white;
+            transform: scale(1.1);
+        }
+
+        .weather-controls {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+            padding: 10px;
+            border-radius: 20px;
+            pointer-events: all;
+        }
+
+        .weather-button {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .weather-button:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(1.1);
+        }
+
+        .weather-button.active {
+            background: var(--accent);
+            border-color: white;
+            transform: scale(1.1);
+        }
+
+        .title {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            font-size: 24px;
+            font-weight: bold;
+            color: white;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+            pointer-events: none;
+        }
+
+        .instructions {
+            position: absolute;
+            top: 60px;
+            left: 20px;
+            font-size: 14px;
+            color: rgba(255,255,255,0.8);
+            text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+            pointer-events: none;
+            max-width: 200px;
+        }
+
+        /* Particle effects for weather */
+        .weather-particle {
+            position: absolute;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        /* Day/night cycle overlay */
+        #time-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 2;
+            transition: background-color 5s linear;
+        }
+
+        /* Sound controls */
+        .sound-control {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+            padding: 10px;
+            border-radius: 50%;
+            pointer-events: all;
+            cursor: pointer;
+        }
+
+        /* Size controls */
+        .size-controls {
+            position: absolute;
+            bottom: 90px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+            padding: 10px;
+            border-radius: 20px;
+            pointer-events: all;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .size-btn {
+            width: 40px;
+            height: 30px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .size-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .size-display {
+            text-align: center;
+            font-size: 12px;
+            color: white;
+        }
+
+        /* Category tabs */
+        .category-tabs {
+            position: absolute;
+            bottom: 160px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 5px;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+            padding: 8px;
+            border-radius: 12px;
+            pointer-events: all;
+        }
+
+        .category-tab {
+            padding: 6px 12px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: white;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .category-tab.active {
+            background: var(--accent);
+        }
+
+        @media (max-width: 768px) {
+            .toolbar {
+                bottom: 10px;
+                padding: 8px 12px;
+            }
+            
+            .tool-button {
+                width: 45px;
+                height: 45px;
+                font-size: 20px;
+            }
+            
+            .element-palette {
+                bottom: 70px;
+            }
+            
+            .element-option {
+                width: 45px;
+                height: 45px;
+            }
+            
+            .weather-controls {
+                top: 10px;
+                right: 10px;
+            }
+            
+            .size-controls {
+                bottom: 70px;
+                right: 10px;
+            }
+            
+            .category-tabs {
+                bottom: 130px;
+                font-size: 11px;
+                padding: 6px;
+            }
+            
+            .category-tab {
+                padding: 4px 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <canvas id="garden-canvas"></canvas>
+        <div id="time-overlay"></div>
+        
+        <div id="ui-overlay">
+            <div class="title">Zen Garden Builder</div>
+            <div class="instructions">Sculpt terrain, place elements, and create your peaceful garden</div>
+            
+            <div class="weather-controls">
+                <div class="weather-button" id="sunny-btn">☀️</div>
+                <div class="weather-button" id="rainy-btn">🌧️</div>
+                <div class="weather-button" id="snowy-btn">❄️</div>
+                <div class="weather-button" id="night-btn">🌙</div>
+            </div>
+            
+            <div class="category-tabs">
+                <button class="category-tab active" data-category="nature">Nature</button>
+                <button class="category-tab" data-category="structures">Structures</button>
+                <button class="category-tab" data-category="decorations">Decorations</button>
+                <button class="category-tab" data-category="blocks">Building Blocks</button>
+            </div>
+            
+            <div class="element-palette" id="element-palette">
+                <!-- Nature elements -->
+                <div class="element-option active" data-element="tree" data-category="nature">🌲</div>
+                <div class="element-option" data-element="rock" data-category="nature">🪨</div>
+                <div class="element-option" data-element="flower" data-category="nature">🌸</div>
+                <div class="element-option" data-element="bush" data-category="nature">🌿</div>
+                <div class="element-option" data-element="cactus" data-category="nature">🌵</div>
+                <div class="element-option" data-element="palm" data-category="nature">🌴</div>
+                
+                <!-- Structures -->
+                <div class="element-option" data-element="lantern" data-category="structures">🏮</div>
+                <div class="element-option" data-element="bridge" data-category="structures">🌉</div>
+                <div class="element-option" data-element="bench" data-category="structures">🪑</div>
+                <div class="element-option" data-element="fence" data-category="structures">🪵</div>
+                <div class="element-option" data-element="temple" data-category="structures">🛕</div>
+                <div class="element-option" data-element="house" data-category="structures">🏠</div>
+                
+                <!-- Decorations -->
+                <div class="element-option" data-element="statue" data-category="decorations">🗿</div>
+                <div class="element-option" data-element="pond" data-category="decorations">💧</div>
+                <div class="element-option" data-element="path" data-category="decorations">🟫</div>
+                <div class="element-option" data-element="sign" data-category="decorations">🪧</div>
+                <div class="element-option" data-element="well" data-category="decorations">🕳️</div>
+                <div class="element-option" data-element="torii" data-category="decorations">⛩️</div>
+                
+                <!-- Building Blocks -->
+                <div class="element-option" data-element="block-wood" data-category="blocks">🟤</div>
+                <div class="element-option" data-element="block-stone" data-category="blocks">⬜</div>
+                <div class="element-option" data-element="block-brick" data-category="blocks">🧱</div>
+                <div class="element-option" data-element="block-glass" data-category="blocks">🔷</div>
+                <div class="element-option" data-element="block-gold" data-category="blocks">🟡</div>
+                <div class="element-option" data-element="block-pagoda" data-category="blocks">🏯</div>
+            </div>
+            
+            <div class="toolbar">
+                <div class="tool-button active" id="sculpt-btn">⛏️</div>
+                <div class="tool-button" id="flatten-btn">🔲</div>
+                <div class="tool-button" id="water-btn">🌊</div>
+                <div class="tool-button" id="decorate-btn">🎋</div>
+                <div class="tool-button" id="delete-btn">🗑️</div>
+            </div>
+            
+            <div class="size-controls">
+                <div class="size-btn" id="size-up">➕</div>
+                <div class="size-display" id="size-display">M</div>
+                <div class="size-btn" id="size-down">➖</div>
+            </div>
+            
+            <div class="sound-control" id="sound-btn">🔊</div>
+        </div>
+    </div>
+
+    <script>
+        // Game state
+        const state = {
+            currentTool: 'sculpt',
+            currentElement: 'tree',
+            currentCategory: 'nature',
+            weather: 'sunny',
+            time: 'day',
+            soundEnabled: true,
+            isDragging: false,
+            lastX: 0,
+            lastY: 0,
+            elements: [],
+            terrain: [],
+            canvasScale: 1,
+            canvasOffset: { x: 0, y: 0 },
+            isPanning: false,
+            panStart: { x: 0, y: 0 },
+            elementSize: 1, // 0: S, 1: M, 2: L, 3: XL
+            sizeMap: {
+                0: { label: 'S', value: 20 },
+                1: { label: 'M', value: 40 },
+                2: { label: 'L', value: 60 },
+                3: { label: 'XL', value: 80 }
+            }
+        };
+
+        const bufferCanvas = document.createElement('canvas');
+const bufferCtx = bufferCanvas.getContext('2d');
+
+function render() {
+    bufferCanvas.width = canvas.width;
+    bufferCanvas.height = canvas.height;
+    
+    // Draw everything on the buffer first
+    bufferCtx.clearRect(0, 0, bufferCanvas.width, bufferCanvas.height);
+    // ... (all rendering logic goes here)
+    
+    // Finally, draw the buffer to the visible canvas
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bufferCanvas, 0, 0);
+}
+
+        // DOM elements
+        const canvas = document.getElementById('garden-canvas');
+        const ctx = canvas.getContext('2d');
+        const timeOverlay = document.getElementById('time-overlay');
+        const elementPalette = document.getElementById('element-palette');
+        const soundBtn = document.getElementById('sound-btn');
+        const sizeDisplay = document.getElementById('size-display');
+
+        // Tool buttons
+        document.getElementById('sculpt-btn').addEventListener('click', () => setTool('sculpt'));
+        document.getElementById('flatten-btn').addEventListener('click', () => setTool('flatten'));
+        document.getElementById('water-btn').addEventListener('click', () => setTool('water'));
+        document.getElementById('decorate-btn').addEventListener('click', () => setTool('decorate'));
+        document.getElementById('delete-btn').addEventListener('click', () => setTool('delete'));
+
+        // Weather buttons
+        document.getElementById('sunny-btn').addEventListener('click', () => setWeather('sunny'));
+        document.getElementById('rainy-btn').addEventListener('click', () => setWeather('rainy'));
+        document.getElementById('snowy-btn').addEventListener('click', () => setWeather('snowy'));
+        document.getElementById('night-btn').addEventListener('click', toggleTime);
+
+        // Category tabs
+        document.querySelectorAll('.category-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                const category = tab.getAttribute('data-category');
+                setCategory(category);
+            });
+        });
+
+        // Element options
+        document.querySelectorAll('.element-option').forEach(option => {
+            option.addEventListener('click', () => {
+                state.currentElement = option.getAttribute('data-element');
+                document.querySelectorAll('.element-option').forEach(el => el.classList.remove('active'));
+                option.classList.add('active');
+            });
+        });
+
+        // Size controls
+        document.getElementById('size-up').addEventListener('click', () => {
+            if (state.elementSize < 3) {
+                state.elementSize++;
+                updateSizeDisplay();
+            }
+        });
+        
+        document.getElementById('size-down').addEventListener('click', () => {
+            if (state.elementSize > 0) {
+                state.elementSize--;
+                updateSizeDisplay();
+            }
+        });
+
+        // Sound toggle
+        soundBtn.addEventListener('click', toggleSound);
+
+        // Initialize canvas
+        function initCanvas() {
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            
+            // Initialize terrain grid
+            const gridSize = 50;
+            for (let x = 0; x < gridSize; x++) {
+                state.terrain[x] = [];
+                for (let y = 0; y < gridSize; y++) {
+                    state.terrain[x][y] = {
+                        height: 0,
+                        water: false
+                    };
+                }
+            }
+            
+            // Event listeners
+            canvas.addEventListener('mousedown', handleMouseDown);
+            canvas.addEventListener('mousemove', handleMouseMove);
+            canvas.addEventListener('mouseup', handleMouseUp);
+            canvas.addEventListener('mouseleave', handleMouseUp);
+            
+            canvas.addEventListener('touchstart', handleTouchStart);
+            canvas.addEventListener('touchmove', handleTouchMove);
+            canvas.addEventListener('touchend', handleTouchEnd);
+            
+            // Start game loop
+            requestAnimationFrame(gameLoop);
+        }
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            render();
+        }
+
+        function setTool(tool) {
+            state.currentTool = tool;
+            document.querySelectorAll('.tool-button').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(`${tool}-btn`).classList.add('active');
+            
+            // Show/hide element palette
+            if (tool === 'decorate') {
+                elementPalette.classList.add('visible');
+            } else {
+                elementPalette.classList.remove('visible');
+            }
+        }
+
+        function setCategory(category) {
+            state.currentCategory = category;
+            document.querySelectorAll('.category-tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelector(`.category-tab[data-category="${category}"]`).classList.add('active');
+            
+            // Highlight first element in category
+            const firstElement = document.querySelector(`.element-option[data-category="${category}"]`);
+            if (firstElement) {
+                state.currentElement = firstElement.getAttribute('data-element');
+                document.querySelectorAll('.element-option').forEach(el => el.classList.remove('active'));
+                firstElement.classList.add('active');
+            }
+        }
+
+        function setWeather(weather) {
+            state.weather = weather;
+            document.querySelectorAll('.weather-button').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(`${weather}-btn`).classList.add('active');
+            
+            // Clear existing weather particles
+            document.querySelectorAll('.weather-particle').forEach(el => el.remove());
+            
+            // Create new weather effects
+            if (weather === 'rainy') createRain();
+            if (weather === 'snowy') createSnow();
+        }
+
+        function toggleTime() {
+            state.time = state.time === 'day' ? 'night' : 'day';
+            document.getElementById('night-btn').classList.toggle('active');
+            updateTimeOverlay();
+        }
+
+        function toggleSound() {
+            state.soundEnabled = !state.soundEnabled;
+            soundBtn.textContent = state.soundEnabled ? '🔊' : '🔇';
+        }
+
+        function updateSizeDisplay() {
+            sizeDisplay.textContent = state.sizeMap[state.elementSize].label;
+        }
+
+        function updateTimeOverlay() {
+            timeOverlay.style.backgroundColor = state.time === 'night' 
+                ? 'rgba(0, 0, 30, 0.7)' 
+                : 'transparent';
+        }
+
+        function createRain() {
+            for (let i = 0; i < 100; i++) {
+                createWeatherParticle('rain');
+            }
+        }
+
+        function createSnow() {
+            for (let i = 0; i < 50; i++) {
+                createWeatherParticle('snow');
+            }
+        }
+
+        function createWeatherParticle(type) {
+            const particle = document.createElement('div');
+            particle.className = 'weather-particle';
+            
+            const size = type === 'snow' ? Math.random() * 8 + 4 : 2;
+            const x = Math.random() * window.innerWidth;
+            const speed = type === 'snow' ? Math.random() * 2 + 1 : Math.random() * 5 + 5;
+            
+            particle.style.width = `${size}px`;
+            particle.style.height = type === 'snow' ? `${size}px` : `${size * 3}px`;
+            particle.style.left = `${x}px`;
+            particle.style.top = '-20px';
+            particle.style.backgroundColor = type === 'snow' ? 'white' : 'rgba(174, 194, 224, 0.6)';
+            particle.style.borderRadius = type === 'snow' ? '50%' : '1px';
+            
+            document.getElementById('ui-overlay').appendChild(particle);
+            
+            function animate() {
+                if (state.weather !== (type === 'snow' ? 'snowy' : 'rainy')) {
+                    particle.remove();
+                    return;
+                }
+                
+                const currentTop = parseFloat(particle.style.top);
+                const newTop = currentTop + speed;
+                
+                if (newTop > window.innerHeight) {
+                    particle.style.top = '-20px';
+                    particle.style.left = `${Math.random() * window.innerWidth}px`;
+                } else {
+                    particle.style.top = `${newTop}px`;
+                }
+                
+                if (type === 'snow') {
+                    const sway = Math.sin(Date.now() / 1000 + x) * 10;
+                    particle.style.transform = `translateX(${sway}px)`;
+                }
+                
+                requestAnimationFrame(animate);
+            }
+            
+            animate();
+        }
+
+        function handleMouseDown(e) {
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            if (e.button === 0) { // Left click
+                if (e.ctrlKey || e.metaKey) {
+                    // Start panning
+                    state.isPanning = true;
+                    state.panStart = { x, y };
+                    canvas.style.cursor = 'grabbing';
+                } else {
+                    // Start drawing
+                    state.isDragging = true;
+                    modifyTerrain(x, y);
+                }
+            }
+        }
+
+        function handleMouseMove(e) {
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            if (state.isPanning) {
+                // Pan the canvas
+                state.canvasOffset.x += x - state.panStart.x;
+                state.canvasOffset.y += y - state.panStart.y;
+                state.panStart = { x, y };
+                render();
+            } else if (state.isDragging) {
+                // Continue drawing
+                modifyTerrain(x, y);
+            }
+        }
+
+        function handleMouseUp() {
+            state.isDragging = false;
+            state.isPanning = false;
+            canvas.style.cursor = 'grab';
+        }
+
+        function handleTouchStart(e) {
+            if (e.touches.length === 1) {
+                const touch = e.touches[0];
+                const rect = canvas.getBoundingClientRect();
+                const x = touch.clientX - rect.left;
+                const y = touch.clientY - rect.top;
+                
+                state.isDragging = true;
+                modifyTerrain(x, y);
+            } else if (e.touches.length === 2) {
+                // Start pinch-to-zoom
+                state.lastTouchDistance = getTouchDistance(e);
+            }
+        }
+
+        function handleTouchMove(e) {
+            if (e.touches.length === 1 && state.isDragging) {
+                const touch = e.touches[0];
+                const rect = canvas.getBoundingClientRect();
+                const x = touch.clientX - rect.left;
+                const y = touch.clientY - rect.top;
+                
+                modifyTerrain(x, y);
+            } else if (e.touches.length === 2) {
+                // Handle pinch-to-zoom
+                const newDistance = getTouchDistance(e);
+                if (state.lastTouchDistance) {
+                    const scale = newDistance / state.lastTouchDistance;
+                    state.canvasScale *= scale;
+                    state.canvasScale = Math.max(0.5, Math.min(2, state.canvasScale));
+                    render();
+                }
+                state.lastTouchDistance = newDistance;
+            }
+        }
+
+        function handleTouchEnd(e) {
+            if (e.touches.length === 0) {
+                state.isDragging = false;
+                state.lastTouchDistance = null;
+            }
+        }
+
+        function getTouchDistance(e) {
+            const touch1 = e.touches[0];
+            const touch2 = e.touches[1];
+            return Math.sqrt(
+                Math.pow(touch2.clientX - touch1.clientX, 2) + 
+                Math.pow(touch2.clientY - touch1.clientY, 2)
+            );
+        }
+
+        function modifyTerrain(x, y) {
+            // Convert screen coordinates to world coordinates
+            const worldX = (x - state.canvasOffset.x) / state.canvasScale;
+            const worldY = (y - state.canvasOffset.y) / state.canvasScale;
+            
+            if (state.currentTool === 'decorate' && state.currentElement) {
+                // Place a decorative element
+                state.elements.push({
+                    type: state.currentElement,
+                    x: worldX,
+                    y: worldY,
+                    size: state.sizeMap[state.elementSize].value,
+                    category: state.currentCategory
+                });
+            } else if (state.currentTool === 'delete') {
+                // Delete elements
+                const deleteRadius = 30 / state.canvasScale;
+                state.elements = state.elements.filter(el => {
+                    const dx = el.x - worldX;
+                    const dy = el.y - worldY;
+                    return Math.sqrt(dx*dx + dy*dy) > deleteRadius;
+                });
+            } else {
+                // Modify terrain
+                const radius = 30 / state.canvasScale;
+                const intensity = 0.5;
+                
+                const gridX = Math.floor(worldX / 20);
+                const gridY = Math.floor(worldY / 20);
+                
+                for (let dx = -radius; dx <= radius; dx++) {
+                    for (let dy = -radius; dy <= radius; dy++) {
+                        const dist = Math.sqrt(dx*dx + dy*dy);
+                        if (dist > radius) continue;
+                        
+                        const nx = gridX + dx;
+                        const ny = gridY + dy;
+                        
+                        if (nx >= 0 && nx < state.terrain.length && 
+                            ny >= 0 && ny < state.terrain[0].length) {
+                            
+                            const falloff = 1 - (dist / radius);
+                            
+                            if (state.currentTool === 'sculpt') {
+                                state.terrain[nx][ny].height += intensity * falloff;
+                            } else if (state.currentTool === 'flatten') {
+                                state.terrain[nx][ny].height -= intensity * falloff;
+                            } else if (state.currentTool === 'water') {
+                                state.terrain[nx][ny].water = true;
+                            }
+                            
+                            // Clamp values
+                            state.terrain[nx][ny].height = Math.max(-1, Math.min(1, state.terrain[nx][ny].height));
+                        }
+                    }
+                }
+            }
+            
+            render();
+        }
+
+        function render() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Save context
+            ctx.save();
+            
+            // Apply canvas transformations
+            ctx.translate(state.canvasOffset.x, state.canvasOffset.y);
+            ctx.scale(state.canvasScale, state.canvasScale);
+            
+            // Draw terrain
+            const cellSize = 20;
+            for (let x = 0; x < state.terrain.length; x++) {
+                for (let y = 0; y < state.terrain[x].length; y++) {
+                    const height = state.terrain[x][y].height;
+                    const isWater = state.terrain[x][y].water;
+                    
+                    // Calculate color based on height
+                    let color;
+                    if (isWater) {
+                        const depth = Math.max(0, -height);
+                        const r = 30 + depth * 50;
+                        const g = 90 + depth * 40;
+                        const b = 150 + depth * 30;
+                        color = `rgb(${r},${g},${b})`;
+                    } else if (height > 0) {
+                        // Mountain/hill
+                        const r = 100 + height * 50;
+                        const g = 80 + height * 30;
+                        const b = 60 + height * 20;
+                        color = `rgb(${r},${g},${b})`;
+                    } else {
+                        // Flat land
+                        const r = 100 - height * 20;
+                        const g = 120 - height * 30;
+                        const b = 80 - height * 10;
+                        color = `rgb(${r},${g},${b})`;
+                    }
+                    
+                    ctx.fillStyle = color;
+                    ctx.fillRect(x * cellSize, y * cellSize, cellSize, cellSize);
+                    
+                    // Add some texture
+                    if (!isWater && Math.random() < 0.1) {
+                        ctx.fillStyle = `rgba(255,255,255,${Math.random() * 0.1})`;
+                        ctx.fillRect(
+                            x * cellSize + Math.random() * cellSize * 0.8, 
+                            y * cellSize + Math.random() * cellSize * 0.8, 
+                            Math.random() * 3 + 1, 
+                            Math.random() * 3 + 1
+                        );
+                    }
+                }
+            }
+            
+            // Draw decorative elements
+            state.elements.forEach(element => {
+                const emoji = getElementEmoji(element.type);
+                const size = element.size;
+                
+                ctx.font = `${size}px serif`;
+                ctx.fillText(emoji, element.x - size/2, element.y + size/3);
+                
+                // For building blocks, add a shadow effect
+                if (element.category === 'blocks') {
+                    ctx.fillStyle = 'rgba(0,0,0)';
+                    ctx.fillRect(
+                        element.x - size/2 + size*0.1, 
+                        element.y + size*0.1, 
+                        size*0.9, 
+                        size*0.1
+                    );
+                }
+            });
+            
+            // Restore context
+            ctx.restore();
+        }
+
+        function getElementEmoji(type) {
+            const emojis = {
+                // Nature
+                'tree': '🌲',
+                'rock': '🪨',
+                'flower': '🌸',
+                'bush': '🌿',
+                'cactus': '🌵',
+                'palm': '🌴',
+                
+                // Structures
+                'lantern': '🏮',
+                'bridge': '🌉',
+                'bench': '🪑',
+                'fence': '🪵',
+                'temple': '🛕',
+                'house': '🏠',
+                
+                // Decorations
+                'statue': '🗿',
+                'pond': '💧',
+                'path': '🟫',
+                'sign': '🪧',
+                'well': '🕳️',
+                'torii': '⛩️',
+                
+                // Building Blocks
+                'block-wood': '🟤',
+                'block-stone': '⬜',
+                'block-brick': '🧱',
+                'block-glass': '🔷',
+                'block-gold': '🟡',
+                'block-pagoda': '🏯'
+            };
+            return emojis[type] || '❓';
+        }
+
+        function gameLoop() {
+            render();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Initialize the game
+        initCanvas();
+        setTool('sculpt');
+        setWeather('sunny');
+        updateTimeOverlay();
+        updateSizeDisplay();
+    </script>
+</body>
+</html>

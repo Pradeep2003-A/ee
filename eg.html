@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Brain Reflex Challenge PRO</title>
+    <style>
+        :root {
+            --bg: #0b1220;
+            --card: #121a2b;
+            --muted: #8ea0be;
+            --text: #e9f0ff;
+            --accent: #7c5cff;
+            --accent-2: #3dd9b6;
+            --danger: #ff5c7a;
+            --warn: #ffb347;
+            --success: #39d98a;
+            --insane: #ff0a54;
+            --shadow: 0 10px 25px rgba(0,0,0,.35), 0 2px 8px rgba(0,0,0,.2);
+            --radius: 18px;
+        }
+        
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        h1 {
+            margin: 10px 0;
+            font-size: 2.2em;
+            color: var(--accent);
+            text-shadow: 0 0 10px rgba(124, 92, 255, 0.5);
+        }
+        
+        .game-container {
+            background: var(--card);
+            border-radius: var(--radius);
+            padding: 20px;
+            box-shadow: var(--shadow);
+            width: 100%;
+            max-width: 500px;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+        
+        select, button {
+            padding: 10px 15px;
+            border-radius: 10px;
+            border: none;
+            font-size: 1em;
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        select {
+            flex: 1;
+            min-width: 150px;
+        }
+        
+        button {
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            color: white;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(124, 92, 255, 0.3);
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(124, 92, 255, 0.4);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 10px;
+        }
+        
+        .info-box {
+            text-align: center;
+        }
+        
+        .info-label {
+            font-size: 0.9em;
+            color: var(--muted);
+            margin-bottom: 5px;
+        }
+        
+        .info-value {
+            font-size: 1.4em;
+            font-weight: bold;
+        }
+        
+        #game-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            margin: 15px 0;
+        }
+        
+        .cell {
+            aspect-ratio: 1/1;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.2em;
+        }
+        
+        .cell:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        .cell.active-green {
+            background: var(--success);
+            animation: pulse-green 0.5s infinite alternate;
+        }
+        
+        .cell.active-red {
+            background: var(--danger);
+            animation: pulse-red 0.5s infinite alternate;
+        }
+        
+        .cell.active-bonus {
+            background: var(--accent);
+            animation: pulse-bonus 0.5s infinite alternate;
+        }
+        
+        .cell.active-insane {
+            background: var(--insane);
+            animation: pulse-insane 0.3s infinite alternate;
+        }
+        
+        @keyframes pulse-green {
+            from { box-shadow: 0 0 5px var(--success); }
+            to { box-shadow: 0 0 20px var(--success); }
+        }
+        
+        @keyframes pulse-red {
+            from { box-shadow: 0 0 5px var(--danger); }
+            to { box-shadow: 0 0 20px var(--danger); }
+        }
+        
+        @keyframes pulse-bonus {
+            from { box-shadow: 0 0 5px var(--accent); }
+            to { box-shadow: 0 0 20px var(--accent); }
+        }
+        
+        @keyframes pulse-insane {
+            from { 
+                box-shadow: 0 0 5px var(--insane);
+                transform: scale(1);
+            }
+            to { 
+                box-shadow: 0 0 20px var(--insane);
+                transform: scale(1.05);
+            }
+        }
+        
+        .feedback {
+            position: absolute;
+            font-weight: bold;
+            animation: float-up 1s forwards;
+            pointer-events: none;
+        }
+        
+        @keyframes float-up {
+            0% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(-30px); }
+        }
+        
+        #countdown {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 5em;
+            font-weight: bold;
+            color: var(--accent);
+            z-index: 100;
+            display: none;
+        }
+        
+        .instructions {
+            margin-top: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 0.9em;
+            line-height: 1.5;
+        }
+        
+        .instructions h3 {
+            margin-top: 0;
+            color: var(--accent-2);
+        }
+        
+        .instructions ul {
+            padding-left: 20px;
+            margin-bottom: 0;
+        }
+        
+        .instructions li {
+            margin-bottom: 5px;
+        }
+        
+        @media (max-width: 500px) {
+            .controls {
+                flex-direction: column;
+            }
+            
+            select, button {
+                width: 100%;
+            }
+            
+            #game-grid {
+                gap: 6px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>Brain Reflex Challenge PRO</h1>
+    
+    <div class="game-container">
+        <div class="game-info">
+            <div class="info-box">
+                <div class="info-label">Score</div>
+                <div class="info-value" id="score">0</div>
+            </div>
+            <div class="info-box">
+                <div class="info-label">Lives</div>
+                <div class="info-value" id="lives">3</div>
+            </div>
+            <div class="info-box">
+                <div class="info-label">Best</div>
+                <div class="info-value" id="best-score">0</div>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <select id="difficulty">
+                <option value="1200">Easy (1.2s)</option>
+                <option value="900" selected>Medium (0.9s)</option>
+                <option value="600">Hard (0.6s)</option>
+                <option value="400">Very Hard (0.4s)</option>
+                <option value="300">Insane (0.3s)</option>
+            </select>
+            <button id="start-btn">Start Game</button>
+        </div>
+        
+        <div id="game-grid"></div>
+        
+        <div class="instructions">
+            <h3>How to Play</h3>
+            <ul>
+                <li>Click <span style="color: var(--success)">GREEN</span> cells: +1 point</li>
+                <li>Avoid <span style="color: var(--danger)">RED</span> cells: Game Over</li>
+                <li><span style="color: var(--accent)">PURPLE</span> bonus cells: +5 points</li>
+                <li>Missing cells: -1 life (green) or +1 point (red/purple)</li>
+                <li>Very Hard/Insane modes: Extreme speed!</li>
+            </ul>
+        </div>
+    </div>
+    
+    <div id="countdown"></div>
+    
+    <script>
+        // Game elements
+        const gameGrid = document.getElementById('game-grid');
+        const scoreEl = document.getElementById('score');
+        const livesEl = document.getElementById('lives');
+        const bestScoreEl = document.getElementById('best-score');
+        const startBtn = document.getElementById('start-btn');
+        const countdownEl = document.getElementById('countdown');
+        const difficultySelect = document.getElementById('difficulty');
+        
+        // Game state
+        let score = 0;
+        let lives = 3;
+        let bestScore = localStorage.getItem('bestScore') || 0;
+        let activeCell = null;
+        let gameInterval;
+        let isGameRunning = false;
+        let flashDuration = 900;
+        
+        // Initialize
+        bestScoreEl.textContent = bestScore;
+        createGrid();
+        
+        // Create 5x5 grid
+        function createGrid() {
+            gameGrid.innerHTML = '';
+            for (let i = 0; i < 25; i++) {
+                const cell = document.createElement('div');
+                cell.classList.add('cell');
+                cell.dataset.index = i;
+                cell.addEventListener('click', () => handleCellClick(i));
+                gameGrid.appendChild(cell);
+            }
+        }
+        
+        // Handle cell clicks
+        function handleCellClick(index) {
+            if (!isGameRunning || !activeCell || activeCell.index !== index) return;
+            
+            const cell = document.querySelector(`[data-index="${index}"]`);
+            cell.classList.remove('active-green', 'active-red', 'active-bonus', 'active-insane');
+            
+            // Create feedback element
+            const feedback = document.createElement('div');
+            feedback.classList.add('feedback');
+            
+            if (activeCell.color === 'green') {
+                feedback.textContent = '+1';
+                feedback.style.color = 'var(--success)';
+                score++;
+                cell.appendChild(feedback);
+            } 
+            else if (activeCell.color === 'red') {
+                feedback.textContent = 'GAME OVER';
+                feedback.style.color = 'var(--danger)';
+                cell.appendChild(feedback);
+                endGame();
+                return;
+            }
+            else if (activeCell.color === 'bonus') {
+                feedback.textContent = '+5!';
+                feedback.style.color = 'var(--accent)';
+                score += 5;
+                cell.appendChild(feedback);
+            }
+            else if (activeCell.color === 'insane') {
+                feedback.textContent = '+10!!';
+                feedback.style.color = 'var(--insane)';
+                score += 10;
+                cell.appendChild(feedback);
+            }
+            
+            scoreEl.textContent = score;
+            activeCell.clicked = true;
+            activeCell = null;
+            
+            // Remove feedback after animation
+            setTimeout(() => {
+                feedback.remove();
+            }, 1000);
+        }
+        
+        // Flash a random cell
+        function flashRandomCell() {
+            if (!isGameRunning) return;
+            
+            // Clear previous active cell if it wasn't clicked
+            if (activeCell) {
+                const prevCell = document.querySelector(`[data-index="${activeCell.index}"]`);
+                prevCell.classList.remove('active-green', 'active-red', 'active-bonus', 'active-insane');
+                
+                if (!activeCell.clicked) {
+                    const feedback = document.createElement('div');
+                    feedback.classList.add('feedback');
+                    
+                    if (activeCell.color === 'green') {
+                        feedback.textContent = '-1';
+                        feedback.style.color = 'var(--danger)';
+                        score--;
+                        lives--;
+                        prevCell.appendChild(feedback);
+                    } 
+                    else if (activeCell.color === 'red' || activeCell.color === 'bonus') {
+                        feedback.textContent = '+1';
+                        feedback.style.color = 'var(--success)';
+                        score++;
+                        prevCell.appendChild(feedback);
+                    }
+                    else if (activeCell.color === 'insane') {
+                        feedback.textContent = '-3';
+                        feedback.style.color = 'var(--danger)';
+                        score -= 3;
+                        lives -= 2;
+                        prevCell.appendChild(feedback);
+                    }
+                    
+                    // Remove feedback after animation
+                    setTimeout(() => {
+                        feedback.remove();
+                    }, 1000);
+                    
+                    scoreEl.textContent = score;
+                    livesEl.textContent = lives;
+                    
+                    if (lives <= 0) {
+                        endGame();
+                        return;
+                    }
+                }
+            }
+            
+            // Select new random cell
+            const index = Math.floor(Math.random() * 25);
+            const cell = document.querySelector(`[data-index="${index}"]`);
+            const rand = Math.random();
+            let color;
+            
+            // Adjust probabilities based on difficulty
+            if (flashDuration >= 900) { // Easy/Medium
+                if (rand < 0.6) color = 'green';
+                else if (rand < 0.9) color = 'red';
+                else color = 'bonus';
+            } 
+            else if (flashDuration >= 600) { // Hard
+                if (rand < 0.5) color = 'green';
+                else if (rand < 0.85) color = 'red';
+                else color = 'bonus';
+            }
+            else if (flashDuration >= 400) { // Very Hard
+                if (rand < 0.4) color = 'green';
+                else if (rand < 0.8) color = 'red';
+                else if (rand < 0.95) color = 'bonus';
+                else color = 'insane';
+            }
+            else { // Insane
+                if (rand < 0.3) color = 'green';
+                else if (rand < 0.7) color = 'red';
+                else if (rand < 0.9) color = 'bonus';
+                else color = 'insane';
+            }
+            
+            cell.classList.add(`active-${color}`);
+            activeCell = { index, color, clicked: false };
+            
+            // Set timeout to automatically clear if not clicked
+            setTimeout(() => {
+                if (!activeCell || activeCell.index !== index) return;
+                
+                cell.classList.remove('active-green', 'active-red', 'active-bonus', 'active-insane');
+                
+                if (!activeCell.clicked) {
+                    const feedback = document.createElement('div');
+                    feedback.classList.add('feedback');
+                    
+                    if (activeCell.color === 'green') {
+                        feedback.textContent = '-1';
+                        feedback.style.color = 'var(--danger)';
+                        score--;
+                        lives--;
+                        cell.appendChild(feedback);
+                    } 
+                    else if (activeCell.color === 'red' || activeCell.color === 'bonus') {
+                        feedback.textContent = '+1';
+                        feedback.style.color = 'var(--success)';
+                        score++;
+                        cell.appendChild(feedback);
+                    }
+                    else if (activeCell.color === 'insane') {
+                        feedback.textContent = '-3';
+                        feedback.style.color = 'var(--danger)';
+                        score -= 3;
+                        lives -= 2;
+                        cell.appendChild(feedback);
+                    }
+                    
+                    // Remove feedback after animation
+                    setTimeout(() => {
+                        feedback.remove();
+                    }, 1000);
+                    
+                    scoreEl.textContent = score;
+                    livesEl.textContent = lives;
+                    
+                    if (lives <= 0) {
+                        endGame();
+                        return;
+                    }
+                }
+                
+                activeCell = null;
+            }, flashDuration);
+        }
+        
+        // Start the game
+        function startGame() {
+            // Set difficulty
+            flashDuration = parseInt(difficultySelect.value);
+            
+            // Reset game state
+            score = 0;
+            lives = 3;
+            isGameRunning = false;
+            scoreEl.textContent = score;
+            livesEl.textContent = lives;
+            startBtn.disabled = true;
+            difficultySelect.disabled = true;
+            
+            // Clear any active cells
+            if (activeCell) {
+                const cell = document.querySelector(`[data-index="${activeCell.index}"]`);
+                cell.classList.remove('active-green', 'active-red', 'active-bonus', 'active-insane');
+                activeCell = null;
+            }
+            
+            // Countdown
+            countdownEl.style.display = 'flex';
+            let count = 3;
+            countdownEl.textContent = count;
+            
+            const countdownInterval = setInterval(() => {
+                count--;
+                if (count > 0) {
+                    countdownEl.textContent = count;
+                } else {
+                    clearInterval(countdownInterval);
+                    countdownEl.textContent = 'GO!';
+                    setTimeout(() => {
+                        countdownEl.style.display = 'none';
+                        isGameRunning = true;
+                        gameInterval = setInterval(flashRandomCell, flashDuration + 100);
+                    }, 500);
+                }
+            }, 1000);
+        }
+        
+        // End the game
+        function endGame() {
+            isGameRunning = false;
+            clearInterval(gameInterval);
+            
+            if (score > bestScore) {
+                bestScore = score;
+                localStorage.setItem('bestScore', bestScore);
+                bestScoreEl.textContent = bestScore;
+            }
+            
+            setTimeout(() => {
+                alert(`Game Over!\nYour score: ${score}`);
+                startBtn.disabled = false;
+                difficultySelect.disabled = false;
+            }, 300);
+        }
+        
+        // Event listeners
+        startBtn.addEventListener('click', startGame);
+    </script>
+</body>
+</html>

@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="game.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <title>Mind Game — Memory & Focus Trainer</title>
+
+
+</head>
+<body>
+
+    
+    <div class="notification-container"></div>
+  <div class="toast" id="toast"></div>
+
+
+
+
+
+<div id="homeScreen" class="home-screen" >
+  <h1 class="home-title">🧠 Mind Game</h1>
+  <p class="home-subtitle">Train your memory & focus</p>
+
+  <div class="game-grid">
+    <button class="game-btn" onclick="selectGame('memory')">
+      Memory Grid
+    </button>
+    <button class="game-btn" onclick="selectGame('stroop')">
+      Stroop Focus
+    </button>
+    <button class="game-btn" onclick="selectGame('reaction')">
+      Reaction Speed
+    </button>
+    <button class="game-btn" onclick="selectGame('pattern')">
+      Pattern Match
+    </button>
+  </div>
+</div>
+
+
+
+
+
+
+  <div class="app glass" style="margin-top: 100px; display: none;">
+    <header>
+      <div class="brand">
+        <div class="brand-badge"><span>🧠</span></div>
+        <div>
+          <div style="font-size:18px">Mind Game</div>
+          <div style="font-size:12px; color:var(--muted)">Memory & Focus Trainer</div>
+        </div>
+      </div>
+      <div class="controls">
+        <button class="btn ghost" id="howBtn">How to play</button>
+        <button class="btn primary" id="resetBtn" title="Reset scores & progress">Reset</button>
+      </div>
+    </header>
+
+    <div class="wrap">
+      <aside class="panel">
+        <div class="stat">
+          <div>
+            <div class="k">Mode</div>
+            <div class="v" id="modeName">Memory Grid</div>
+          </div>
+        </div>
+        <div class="stat">
+          <div>
+            <div class="k">Level</div>
+            <div class="v" id="level">1</div>
+          </div>
+        </div>
+        <div class="stat">
+          <div>
+            <div class="k">Score</div>
+            <div class="v" id="score">0</div>
+          </div>
+        </div>
+        <div class="stat">
+          <div>
+            <div class="k">Best</div>
+            <div class="v" id="best">0</div>
+          </div>
+        </div>
+        <div class="stat">
+          <div>
+            <div class="k">Lives</div>
+            <div class="v" id="lives">3</div>
+          </div>
+        </div>
+        <div class="stat">
+          <div>
+            <div class="k">Timer</div>
+            <div class="v" id="timer">—</div>
+          </div>
+        </div>
+
+        <div class="mode-tabs">
+          <div class="tab active" data-mode="memory">Memory Grid</div>
+          <div class="tab" data-mode="stroop">Stroop Focus</div>
+        </div>
+
+        <button class="btn primary" id="startBtn" style="width:100%">Start Game</button>
+        <div class="footer-note">Built for quick brain boosts: working memory & selective attention. Data stored only on your device.</div>
+      </aside>
+
+      <main class="panel game-card" id="gameArea">
+        <div class="hint">Tip: Watch the sequence, then repeat it!</div>
+        <div id="memoryBoard"></div>
+        <div id="stroopBoard" class="stroop" style="display:none"></div>
+      </main>
+    </div>
+  </div>
+
+
+
+
+<div id="Flip" style="display: none;">
+<h1>Flip Grid</h1>
+
+<div class="controls">
+    <label for="size">Grid Size:</label>
+    <select id="size">
+        <option value="3">3x3</option>
+        <option value="4">4x4</option>
+        <option value="5">5x5</option>
+        <option value="6">6x6</option>
+    </select>
+    <button id="newGame">New Game</button>
+</div>
+
+<div class="grid" id="grid"></div>
+<div class="message" id="message">🎉 You Win! 🎉</div>
+
+<div class="how-to">
+    <h2>How to Play</h2>
+    <p>
+        Your goal is to turn <strong>all tiles black</strong>.  
+        Clicking a tile will flip it and its <em>up, down, left, and right</em> neighbors.  
+        Think ahead — flipping one tile can affect many others.  
+        Clear the grid in as few moves as possible to master the game!
+    </p>
+</div></div>
+
+
+
+
+  <script src="game.js">
+    
+  </script>
+</body>
+</html>

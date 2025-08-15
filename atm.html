@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="atm.css">
+    <title>Document</title>
+</head>
+<body>
+
+
+    <div>
+x
+        <div class="navbar" style="display: none;">
+          
+                <button class="atmnav" href="/atm/withdraw">Withdraw</button>
+                <button class="atmnav" href="/atm/deposit">Deposit</button>
+                <button class="atmnav" href="/atm/balance">Balance</button>
+                <button class="atmnav" href="/atm/transfer">Transfer</button>
+               
+        
+        </div>
+    </div>
+    
+
+
+    <div class="atmpage" style="display: nne;">
+    <h1 class="atmhead">ATM</h1>
+    <p class="atmpara">Welcome to the ATM interface.</p>
+    <form action="/atm" method="post">
+        <label for="accountnumber" class="accountnumber" >Enter Account Number:</label>
+        <input type="number" class="amount" id="amount" name="amount" required><br>
+                <label for="accountnumber" class="pinlabel" >Enter Pin:</label>
+        <input type="password" class="pin" id="pin" name="pin"  required><br>
+        <button type="submit" class="submitbtn">Submit</button>
+    </form> </div>
+
+</body>
+</html>
